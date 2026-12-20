@@ -1,10 +1,7 @@
-ARG CADDY_DOCKER_PROXY_VERSION=master
-ARG CADDY_DNS_DUCKDNS_VERSION=master
-
 # 1. BUILDPLATFORM을 명시하여 x86_64(네이티브) 환경에서 빌더를 실행
 FROM --platform=$BUILDPLATFORM caddy:builder AS builder
-ARG CADDY_DOCKER_PROXY_VERSION
-ARG CADDY_DNS_DUCKDNS_VERSION
+ARG CADDY_DOCKER_PROXY_VERSION=master
+ARG CADDY_DNS_DUCKDNS_VERSION=master
 
 # 2. Buildx가 자동으로 제공하는 타겟 OS와 아키텍처 변수 사용
 ARG TARGETOS
@@ -16,7 +13,10 @@ RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} xcaddy build \
     --with github.com/lucaslorentz/caddy-docker-proxy/v2@${CADDY_DOCKER_PROXY_VERSION} \
     --with github.com/caddy-dns/duckdns@${CADDY_DNS_DUCKDNS_VERSION}
 
-FROM lucaslorentz/caddy-docker-proxy:alpine
+FROM caddy:alpine
 
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
-COPY --from=builder /usr/bin/caddy /bin/caddy
+RUN ln -sf /usr/bin/caddy /bin/caddy
+
+ENTRYPOINT ["/usr/bin/caddy"]
+CMD ["docker-proxy"]
